@@ -5,6 +5,14 @@ from application.infrastructure.database.repositories.posts import PostRepositor
 from application.schemas.posts import PostResponseSchema, PostCreateSchema
 from application.infrastructure.database.repositories.categories import CategoryRepository
 from application.infrastructure.database.repositories.locations import LocationRepository
+from application.core.exceptions.database_exceptions import (
+    CategoryNotFoundException,
+    LocationNotFoundException,
+)
+from application.core.exceptions.domain_exceptions import (
+    CategoryNotFoundByIdException,
+    LocationNotFoundByIdException,
+)
 
 
 class CreatePostUseCase:
@@ -17,9 +25,15 @@ class CreatePostUseCase:
     async def execute(self, dto: PostCreateSchema, author_id: int) -> PostResponseSchema:
         async with self._database.session() as session:
             if dto.category_id is not None:
-                await self._category_repo.get_by_id(session, dto.category_id)
+                try:
+                    await self._category_repo.get_by_id(session, dto.category_id)
+                except CategoryNotFoundException:
+                    raise CategoryNotFoundByIdException(id=dto.category_id)
             if dto.location_id is not None:
-                await self._location_repo.get_by_id(session, dto.location_id)
+                try:
+                    await self._location_repo.get_by_id(session, dto.location_id)
+                except LocationNotFoundException:
+                    raise LocationNotFoundByIdException(id=dto.location_id)
             post = await self._repo.create(
                 session=session,
                 title=dto.title,

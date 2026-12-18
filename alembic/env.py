@@ -34,6 +34,15 @@ target_metadata = Base.metadata
 # Set the database URL from settings
 config.set_main_option('sqlalchemy.url', settings.postgres_url)
 
+# Tables created by the PostGIS extension are not part of the application models.
+POSTGIS_SYSTEM_TABLES = {'spatial_ref_sys'}
+
+
+def include_object(object, name, type_, reflected, compare_to):
+    if type_ == 'table' and name in POSTGIS_SYSTEM_TABLES:
+        return False
+    return True
+
 
 def run_migrations_offline() -> None:
     """Run migrations in 'offline' mode.
@@ -55,6 +64,7 @@ def run_migrations_offline() -> None:
         dialect_opts={'paramstyle': 'named'},
         version_table_schema=settings.POSTGRES_SCHEMA,
         include_schemas=True,
+        include_object=include_object,
     )
 
     with context.begin_transaction():
@@ -72,6 +82,7 @@ def do_run_migrations(connection: Connection) -> None:
         target_metadata=target_metadata,
         version_table_schema=settings.POSTGRES_SCHEMA,
         include_schemas=True,
+        include_object=include_object,
     )
 
     with context.begin_transaction():

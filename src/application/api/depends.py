@@ -26,6 +26,7 @@ from application.domain.post.use_cases.create_post import CreatePostUseCase
 from application.domain.post.use_cases.update_post import UpdatePostUseCase
 from application.domain.post.use_cases.delete_post import DeletePostUseCase
 from application.domain.post.use_cases.get_all_posts import GetAllPostsUseCase
+from application.domain.post.use_cases.get_nearby_posts import GetNearbyPostsUseCase
 from application.domain.post.use_cases.add_post_image import AddPostImageUseCase
 from application.domain.post.use_cases.get_post_image import GetPostImageUseCase
 
@@ -123,6 +124,10 @@ def get_delete_post_use_case() -> DeletePostUseCase:
 
 def get_get_all_posts_use_case() -> GetAllPostsUseCase:
     return GetAllPostsUseCase()
+
+
+def get_get_nearby_posts_use_case() -> GetNearbyPostsUseCase:
+    return GetNearbyPostsUseCase()
 
 
 def get_add_post_image_use_case() -> AddPostImageUseCase:

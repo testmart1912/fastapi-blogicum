@@ -5,6 +5,10 @@ from application.infrastructure.database.repositories.posts import PostRepositor
 from application.infrastructure.database.repositories.categories import CategoryRepository
 from application.infrastructure.database.repositories.locations import LocationRepository
 from application.schemas.posts import PostResponseSchema, PostUpdateSchema
+from application.core.exceptions.database_exceptions import (
+    CategoryNotFoundException,
+    LocationNotFoundException,
+)
 from application.core.exceptions.domain_exceptions import CategoryNotFoundByIdException
 from application.core.exceptions.domain_exceptions import LocationNotFoundByIdException
 from application.core.exceptions.domain_exceptions import ForbiddenActionException
@@ -39,16 +43,16 @@ class UpdatePostUseCase:
             if dto.category_id is not None:
                 try:
                     await self._category_repo.get_by_id(session, dto.category_id)
-                except CategoryNotFoundByIdException as e:
+                except CategoryNotFoundException:
                     logger.error(f'Category {dto.category_id} not found')
-                    raise e
+                    raise CategoryNotFoundByIdException(id=dto.category_id)
 
             if dto.location_id is not None:
                 try:
                     await self._location_repo.get_by_id(session, dto.location_id)
-                except LocationNotFoundByIdException as e:
+                except LocationNotFoundException:
                     logger.error(f'Location {dto.location_id} not found')
-                    raise e
+                    raise LocationNotFoundByIdException(id=dto.location_id)
 
             post = await self._repo.update(
                 session=session,

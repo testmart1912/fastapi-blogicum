@@ -3,7 +3,7 @@ from fastapi import APIRouter, HTTPException, status, Depends, Query, UploadFile
 from fastapi.responses import FileResponse
 from starlette.status import HTTP_403_FORBIDDEN
 
-from application.schemas.posts import PostResponseSchema, PostCreateSchema, PostUpdateSchema, UserSchema, PostImageResponse
+from application.schemas.posts import PostResponseSchema, PostCreateSchema, PostUpdateSchema, UserSchema, PostImageResponse, PostNearbyResponseSchema
 from application.domain.post.use_cases.get_post_image import GetPostImageUseCase
 from application.domain.post.use_cases.add_post_image import AddPostImageUseCase
 from application.domain.post.use_cases.get_post_by_id import GetPostByIdUseCase
@@ -11,6 +11,7 @@ from application.domain.post.use_cases.create_post import CreatePostUseCase
 from application.domain.post.use_cases.update_post import UpdatePostUseCase
 from application.domain.post.use_cases.delete_post import DeletePostUseCase
 from application.domain.post.use_cases.get_all_posts import GetAllPostsUseCase
+from application.domain.post.use_cases.get_nearby_posts import GetNearbyPostsUseCase
 from application.core.exceptions.database_exceptions import PostNotFoundException
 from application.core.exceptions.domain_exceptions import PostNotFoundByIdException
 from application.core.exceptions.domain_exceptions import CategoryNotFoundByIdException
@@ -23,6 +24,7 @@ from application.api.depends import (
     get_update_post_use_case,
     get_delete_post_use_case,
     get_get_all_posts_use_case,
+    get_get_nearby_posts_use_case,
     get_add_post_image_use_case,
     get_get_post_image_use_case
 )
@@ -37,6 +39,18 @@ async def get_all_posts(
     offset: int = Query(0, ge=0),
     use_case: GetAllPostsUseCase = Depends(get_get_all_posts_use_case)) -> List[PostResponseSchema]:
     posts = await use_case.execute(limit=limit, offset=offset)
+    return posts
+
+
+@router.get('/posts/nearby', status_code=status.HTTP_200_OK, response_model=List[PostNearbyResponseSchema])
+async def get_nearby_posts(
+    lat: float = Query(..., ge=-90, le=90, description="Latitude of the search point"),
+    lon: float = Query(..., ge=-180, le=180, description="Longitude of the search point"),
+    radius: float = Query(..., gt=0, description="Search radius in kilometers"),
+    limit: int = Query(100, ge=1, le=1000),
+    offset: int = Query(0, ge=0),
+    use_case: GetNearbyPostsUseCase = Depends(get_get_nearby_posts_use_case)) -> List[PostNearbyResponseSchema]:
+    posts = await use_case.execute(lat=lat, lon=lon, radius_km=radius, limit=limit, offset=offset)
     return posts
 
 

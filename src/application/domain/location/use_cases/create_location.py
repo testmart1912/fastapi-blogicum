@@ -3,6 +3,7 @@ from datetime import datetime, timezone
 
 from application.infrastructure.database.database import database
 from application.infrastructure.database.repositories.locations import LocationRepository
+from application.domain.location.coordinates import build_point
 from application.schemas.locations import LocationSchema, LocationCreateUpdateSchema
 from application.core.exceptions.database_exceptions import LocationNameConflictException
 from application.core.exceptions.domain_exceptions import LocationNameAlreadyExistsException, ForbiddenActionException
@@ -20,14 +21,20 @@ class CreateLocationUseCase:
             error = ForbiddenActionException()
             logger.error('Attempting to create a location without superuser rights')
             raise error
+        data = {
+            'name': dto.name,
+            'is_published': dto.is_published,
+            'created_at': datetime.now(timezone.utc).replace(tzinfo=None),
+        }
+        if dto.latitude is not None and dto.longitude is not None:
+            data.update(
+                latitude=dto.latitude,
+                longitude=dto.longitude,
+                coordinates=build_point(dto.latitude, dto.longitude),
+            )
         async with self._database.session() as session:
             try:
-                location = await self._repo.create(
-                    session=session,
-                    name=dto.name,
-                    is_published=dto.is_published,
-                    created_at=datetime.now(timezone.utc).replace(tzinfo=None),
-                )
+                location = await self._repo.create(session=session, **data)
             except LocationNameConflictException:
                 raise LocationNameAlreadyExistsException(dto.name)
 

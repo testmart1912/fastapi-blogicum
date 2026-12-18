@@ -39,5 +39,9 @@ class PostResponseSchema(BaseCreatedAtSchema, BasePublishedSchema):
     image_path: str | None = Field(None, description="Image")
 
 
+class PostNearbyResponseSchema(PostResponseSchema):
+    distance_km: float = Field(description="Distance from the search point, km")
+
+
 class PostImageResponse(BaseModel):
     image_path: str = Field(..., description="Image")
